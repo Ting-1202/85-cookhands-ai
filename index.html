@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CookHands AI — 廚房零接觸 AI 智慧烹飪互動助理</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo" aria-hidden="true">🍳</div>
+      <div>
+        <h1>CookHands AI</h1>
+        <p>結合人工智慧與零接觸人機互動的日常廚房助理</p>
+      </div>
+    </div>
+
+    <div class="status-bar">
+      <span id="gestureStatusPill" class="pill">📷 手勢感測：待機中</span>
+      <span id="voiceStatusPill" class="pill">🎤 語音指令：就緒</span>
+      <button id="toggleTtsBtn" class="btn btn-sm" type="button" title="切換語音播報">🔊 語音播報：開啟</button>
+      <button id="openGuideBtn" class="btn btn-sm btn-primary" type="button">ℹ️ 操作與 HCI 設計說明</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 左欄：冰箱食材 AI 辨識與食譜配對 -->
+    <section aria-label="冰箱食材與 AI 食譜推薦">
+      <div class="card">
+        <div class="section-head">
+          <h2 class="section-title"><span class="badge-step">STEP 1</span> AI 冰箱食材辨識</h2>
+          <span id="visionEngineBadge" class="muted">視覺模型準備中</span>
+        </div>
+
+        <div id="visionDropzone" class="vision-box">
+          <div style="font-weight: 700; margin-bottom: 4px;">📷 上傳或拍攝手邊食材照片</div>
+          <div class="muted">AI 將辨識食材並自動加入下方冰箱庫存，或點選下方示範照快速體驗</div>
+          <div style="margin-top: 10px;">
+            <label class="btn btn-sm btn-primary" for="foodPhotoInput">選擇圖片檔案</label>
+            <input id="foodPhotoInput" type="file" accept="image/*" hidden />
+          </div>
+
+          <div class="demo-photos">
+            <button class="demo-photo-btn" type="button" data-demo="tomato-egg">🍅 示範照：番茄＋雞蛋</button>
+            <button class="demo-photo-btn" type="button" data-demo="cabbage-tofu">🥬 示範照：高麗菜＋豆腐</button>
+            <button class="demo-photo-btn" type="button" data-demo="toast-cheese">🥪 示範照：吐司＋起司</button>
+          </div>
+
+          <div id="visionPreviewWrap" class="vision-preview-wrap">
+            <img id="visionPreviewImg" alt="食材預覽" />
+            <div>
+              <div id="visionResultTitle" style="font-weight: 800; font-size: 0.9rem;">AI 分析中...</div>
+              <div id="visionResultDetail" class="muted" style="font-size: 0.8rem;"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="input-row">
+          <input id="customIngredientInput" type="text" placeholder="手動輸入食材（例如：雞蛋、番茄）" />
+          <button id="addIngredientBtn" class="btn" type="button">加入</button>
+          <button id="clearIngredientsBtn" class="btn" type="button" title="清空已選食材">清空</button>
+        </div>
+
+        <div id="ingredientPool"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-head">
+          <h2 class="section-title"><span class="badge-step">STEP 2</span> AI 智慧食譜推薦</h2>
+          <span id="selectedCountLabel" class="muted">已選 0 項食材</span>
+        </div>
+        <div id="recipeList" class="recipe-list"></div>
+      </div>
+    </section>
+
+    <!-- 右欄：多模態感測控制台 & 零接觸大字體烹飪引導 -->
+    <section aria-label="零接觸多模態烹飪引導">
+      <div class="card">
+        <div class="section-head">
+          <h2 class="section-title"><span class="badge-step">STEP 3</span> 零接觸手勢與語音感測器</h2>
+          <span class="muted">濕手／油手免觸碰螢幕，支援 0.6 秒防誤觸蓄力</span>
+        </div>
+
+        <div class="hud-grid">
+          <div class="cam-stage">
+            <video id="webcamVideo" playsinline muted></video>
+            <canvas id="handCanvas"></canvas>
+            <div id="camPlaceholder" class="cam-placeholder">
+              <div style="font-size: 2rem; margin-bottom: 6px;">🖐️</div>
+              <div>尚未開啟攝影機</div>
+              <div style="font-size: 0.76rem; color: #94a3b8; margin-top: 4px;">
+                點擊右側「開啟鏡頭手勢」或使用下方模擬面板
+              </div>
+            </div>
+            <div id="camHudOverlay" class="cam-hud-overlay">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span id="detectedGestureLabel">等待手勢進入畫面...</span>
+                <span id="cooldownBadge" style="font-size:0.74rem; color:#fbbf24;"></span>
+              </div>
+              <div class="dwell-bar-track">
+                <div id="dwellBarFill" class="dwell-bar-fill"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="sensor-controls">
+            <div class="control-row">
+              <button id="toggleCamBtn" class="btn btn-primary" type="button">📷 開啟鏡頭手勢</button>
+              <button id="voiceOnceBtn" class="btn btn-green" type="button">🎤 說出指令 (M)</button>
+              <button id="voiceLoopBtn" class="btn" type="button">🔁 連續語音待機</button>
+            </div>
+
+            <div class="voice-box">
+              <div id="voiceTranscript" class="voice-transcript">💬 試著說：「下一步」、「幫我計時三分鐘」、「重複唸一次」</div>
+              <div id="voiceIntent" class="voice-intent">意圖引擎待機中（支援中文自然語言時間解析）</div>
+            </div>
+
+            <div class="sim-panel">
+              <div class="sim-label">⚡ 無鏡頭／免開麥也可實測（模擬 AI 感測器觸發）</div>
+              <div class="sim-buttons">
+                <button class="btn btn-sm sim-gesture-btn" type="button" data-gesture="NEXT">☝️ 比 1：下一步</button>
+                <button class="btn btn-sm sim-gesture-btn" type="button" data-gesture="PREV">✌️ 比 2：上一步</button>
+                <button class="btn btn-sm sim-gesture-btn" type="button" data-gesture="SPEAK">🖐️ 五指：朗讀/靜音</button>
+                <button class="btn btn-sm sim-gesture-btn" type="button" data-gesture="TIMER">✊ 握拳：計時開始/停</button>
+                <button class="btn btn-sm sim-gesture-btn" type="button" data-gesture="DONE">👍 比讚：完成並下一動</button>
+              </div>
+              <div class="sim-buttons" style="margin-top:6px;">
+                <button class="btn btn-sm sim-voice-btn" type="button" data-utterance="幫我計時兩分鐘">🗣️「幫我計時兩分鐘」</button>
+                <button class="btn btn-sm sim-voice-btn" type="button" data-utterance="重複唸一次">🗣️「重複唸一次」</button>
+                <button class="btn btn-sm sim-voice-btn" type="button" data-utterance="加入雞蛋和番茄">🗣️「加入雞蛋和番茄」</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="cooking-header">
+          <div>
+            <h2 id="activeRecipeTitle" class="cooking-title">請選擇料理</h2>
+            <div id="activeRecipeMeta" class="muted">點選左側推薦食譜開始零接觸烹飪模式</div>
+          </div>
+          <button id="speakCurrentBtn" class="btn btn-sm" type="button">🔊 朗讀本步驟</button>
+        </div>
+
+        <div class="progress-track" aria-label="烹飪步驟進度">
+          <div id="stepProgressFill" class="progress-fill" style="width: 25%;"></div>
+        </div>
+
+        <div id="activeIngredientsList" class="ing-checklist"></div>
+
+        <div class="step-stage">
+          <div class="step-kicker">
+            <span id="stepCounterText">步驟 1 / 4</span>
+            <span id="stepDoneBadge"></span>
+          </div>
+          <h3 id="stepTitle" class="step-heading"></h3>
+          <p id="stepInstruction" class="step-body"></p>
+          <div id="stepTip" class="step-tip"></div>
+          <div style="margin-top: 12px;">
+            <button id="applyStepTimerBtn" class="btn btn-sm btn-primary" type="button" style="display:none;">
+              ⏱️ 套用本步驟建議計時
+            </button>
+          </div>
+        </div>
+
+        <div class="cooking-footer">
+          <div id="timerCard" class="timer-card">
+            <div>
+              <div style="font-size: 0.75rem; color: #94a3b8;">智慧烹飪計時器 (✊ 握拳控制)</div>
+              <div id="timerDigits" class="timer-digits">02:00</div>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:6px;">
+              <button id="timerMinusBtn" class="btn btn-sm" type="button">-30秒</button>
+              <button id="timerPlusBtn" class="btn btn-sm" type="button">+1分</button>
+              <button id="timerToggleBtn" class="btn btn-sm btn-green" type="button">開始</button>
+              <button id="timerResetBtn" class="btn btn-sm" type="button">重設</button>
+            </div>
+          </div>
+
+          <div class="step-nav">
+            <button id="prevStepBtn" class="btn" type="button">⬅️ 上一步 (←)</button>
+            <button id="nextStepBtn" class="btn btn-primary" type="button">下一步 (→) ➡️</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- HCI 設計與操作說明 Modal -->
+  <div id="guideModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="guideModalTitle">
+    <div class="modal-box">
+      <div class="section-head">
+        <h2 id="guideModalTitle" class="section-title">CookHands AI — 使用與 HCI 設計原則說明</h2>
+        <button id="closeGuideBtn" class="btn btn-sm" type="button">關閉 ✕</button>
+      </div>
+      <p class="muted">
+        本系統針對「煮飯時雙手油濕不方便觸碰螢幕」與「不知道冰箱剩菜能煮什麼」的日常痛點，結合電腦視覺、手勢辨識與中文語音互動，實現真正可操作的零接觸人機介面。
+      </p>
+
+      <h3 style="font-size:0.95rem; margin:14px 0 6px;">1. 隔空手勢對照表（支援 0.6 秒防誤觸蓄力與 1.8 秒冷卻）</h3>
+      <table class="gesture-table">
+        <thead>
+          <tr><th>手勢</th><th>偵測特徵</th><th>對應動作</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>☝️ 比 1（食指上舉）</td><td>僅食指伸直</td><td>切換至下一個烹飪步驟</td></tr>
+          <tr><td>✌️ 比 2（YA 手勢）</td><td>食指與中指伸直</td><td>返回上一個烹飪步驟</td></tr>
+          <tr><td>🖐️ 張開手掌</td><td>五指全開</td><td>語音朗讀／停止朗讀目前步驟</td></tr>
+          <tr><td>✊ 握拳</td><td>五指收攏</td><td>開始／暫停料理計時器</td></tr>
+          <tr><td>👍 比讚</td><td>僅大拇指朝上</td><td>標記此步驟完成並自動跳下一步</td></tr>
+        </tbody>
+      </table>
+
+      <h3 style="font-size:0.95rem; margin:14px 0 6px;">2. 中文語音指令範例</h3>
+      <ul style="margin:6px 0; padding-left:20px; font-size:0.88rem;">
+        <li>步驟導覽：「下一步」、「上一步」、「重複唸一次」、「大聲唸出來」</li>
+        <li>智慧計時：「幫我計時三分鐘」、「設 45 秒計時器」、「暫停計時」、「重設計時」</li>
+        <li>食材管理：「加入雞蛋和番茄」、「清空食材」</li>
+      </ul>
+
+      <h3 style="font-size:0.95rem; margin:14px 0 6px;">3. 鍵盤快速鍵（無鏡頭無麥克風測試用）</h3>
+      <p class="muted"><code>←</code> / <code>→</code> 切換步驟、<code>Space</code> 開始或暫停計時、<code>R</code> 朗讀步驟、<code>M</code> 觸發語音指令。</p>
+    </div>
+  </div>
+
+  <!-- AI 瀏覽器端模型 (UMD 版本，支援直接開啟與線上載入；離線時自動降級為本機演算法) -->
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.20.0/dist/tf.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.1/dist/mobilenet.min.js" crossorigin="anonymous"></script>
+  <script src="recipes.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
